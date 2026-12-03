@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Surgeon — stitch the word back together</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #0d1b1e;
+    background-image: radial-gradient(ellipse at 50% -10%, #16424a 0%, #0d1b1e 60%);
+    color: #e8f1f0;
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    display: flex; justify-content: center; padding: 28px 16px 40px;
+  }
+  #app { width: 100%; max-width: 760px; }
+  .panel { background: #12282c; border: 1px solid #2a4a50; border-radius: 18px; padding: 28px 32px 24px; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+  h1 { margin: 0 0 4px; font-size: 52px; line-height: .95; letter-spacing: 2px; color: #7df0d4; text-align: center; text-shadow: 0 0 24px rgba(125,240,212,.35); }
+  .tagline { text-align: center; color: #a9c6c0; font-size: 17px; margin: 6px 0 20px; }
+  h2 { font-size: 13px; letter-spacing: 3px; color: #7df0d4; margin: 18px 0 6px; }
+  .twist { background: #0b1e22; border: 1px solid #2a4a50; border-left: 4px solid #7df0d4; border-radius: 10px; padding: 12px 16px; }
+  .twist p, .howto p { margin: 4px 0; line-height: 1.55; color: #d5e5e1; font-size: 15px; }
+  .howto ul { margin: 4px 0; padding-left: 20px; line-height: 1.6; color: #d5e5e1; font-size: 15px; }
+  .howto li { margin-bottom: 3px; }
+  button { font-family: inherit; cursor: pointer; }
+  button.big {
+    display: block; margin: 22px auto 4px; padding: 15px 34px; font-size: 19px; font-weight: 700;
+    letter-spacing: 1px; color: #06231d; background: #7df0d4; border: none; border-radius: 12px;
+    box-shadow: 0 6px 0 #3fae90, 0 10px 24px rgba(0,0,0,.4);
+  }
+  button.big:active { transform: translateY(4px); box-shadow: 0 2px 0 #3fae90; }
+  .foot { text-align: center; color: #7d9a94; font-size: 13px; margin: 14px 0 0; }
+  /* ---- HUD ---- */
+  .hud { display: flex; gap: 12px; justify-content: space-between; margin-bottom: 12px; }
+  .hud-item { background: #0b1e22; border: 1px solid #2a4a50; border-radius: 10px; padding: 8px 14px; flex: 1; text-align: center; }
+  .hud-item span { display: block; font-size: 11px; letter-spacing: 2px; color: #7d9a94; }
+  .hud-item b { font-size: 22px; color: #fff; }
+  .hud-item .hearts { color: #ff6b81; letter-spacing: 2px; }
+  .hud-item .gain { font-style: normal; font-weight: 700; font-size: 14px; margin-left: 6px; }
+  .gain.pos { color: #7df0d4; } .gain.neg { color: #ff8fa0; }
+  .timer { position: relative; height: 22px; background: #0b1e22; border: 1px solid #2a4a50; border-radius: 11px; overflow: hidden; margin-bottom: 14px; }
+  .timer-fill { height: 100%; background: #3fae90; transition: width .9s linear; }
+  .timer-fill.low { background: #ff6b81; }
+  .timer span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+  .clue { background: #0b1e22; border: 1px dashed #3fae90; border-radius: 10px; padding: 12px 16px; font-size: 17px; line-height: 1.45; margin-bottom: 16px; }
+  .clue span { display: block; font-size: 11px; letter-spacing: 3px; color: #7df0d4; margin-bottom: 3px; }
+  .slots { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; min-height: 64px; }
+  .slot { min-width: 74px; height: 64px; border: 2px dashed #3fae90; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: #7df0d4; }
+  .slot.filled { border-style: solid; background: #173a3f; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 14px; min-height: 64px; }
+  .tile {
+    position: relative; min-width: 84px; padding: 16px 18px 14px; font-size: 23px; font-weight: 700;
+    color: #06231d; background: #ffd166; border: none; border-radius: 12px;
+    box-shadow: 0 5px 0 #c79a2e, 0 8px 16px rgba(0,0,0,.35);
+  }
+  .tile:hover:not(:disabled) { filter: brightness(1.07); }
+  .tile:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 #c79a2e; }
+  .tile .key { position: absolute; top: 3px; right: 7px; font-size: 10px; font-weight: 600; color: #7a5c00; }
+  .tile.used { background: #2a4a50; color: #5d7d78; box-shadow: none; transform: none; }
+  .tile.wrong { background: #ff6b81; color: #fff; animation: shake .4s; box-shadow: 0 5px 0 #b23a4d; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .message { min-height: 26px; text-align: center; font-size: 16px; margin: 4px 0 12px; }
+  .message.good { color: #7df0d4; font-weight: 600; }
+  .message.bad { color: #ff8fa0; font-weight: 600; }
+  .message.info { color: #a9c6c0; }
+  .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .controls button { padding: 11px 20px; font-size: 15px; font-weight: 600; color: #e8f1f0; background: #1d3a40; border: 1px solid #2a4a50; border-radius: 10px; }
+  .controls button:hover { background: #26505a; }
+  .controls button.primary { background: #7df0d4; color: #06231d; border: none; }
+  .progress { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #2a4a50; }
+  .dot.done { background: #7df0d4; } .dot.now { background: #ffd166; box-shadow: 0 0 8px #ffd166; }
+  /* ---- end screen ---- */
+  .scoreboard { text-align: center; margin: 10px 0 4px; }
+  .bigscore { font-size: 64px; font-weight: 800; color: #ffd166; line-height: 1; }
+  .bigscore span { display: block; font-size: 13px; letter-spacing: 4px; color: #a9c6c0; margin-top: 4px; }
+  .stats { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+  .stats div { background: #0b1e22; border: 1px solid #2a4a50; border-radius: 10px; padding: 10px 18px; }
+  .stats b { display: block; font-size: 26px; color: #fff; }
+  .stats span { font-size: 11px; letter-spacing: 1px; color: #7d9a94; text-transform: uppercase; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
